@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>Dot Voice Launcher</title>
+<style>
+body{font:14px system-ui;min-width:360px;padding:12px} label{display:block;margin:8px 0}
+input:not([type=checkbox]){display:block;box-sizing:border-box;width:100%}
+button{margin:3px} pre{max-width:430px;white-space:pre-wrap} small{display:block}
+</style>
+<form id="settings">
+<label>Exact URL of your Dot chat <input id="url" type="url" placeholder="https://chatgpt.com/…" required></label>
+<label>Start call button selector <input id="start" type="text" required></label>
+<label>End call button selector <input id="end" type="text" required></label>
+<label>Silence timeout, seconds <input id="idleSeconds" type="number" min="15" max="600" value="60" required></label>
+<label><input id="enabled" type="checkbox"> Listen locally for my wake phrase</label>
+<button>Save settings</button>
+<button id="test" type="button">Test start</button>
+<button id="inspect" type="button">List visible buttons</button>
+</form>
+<small>To find the button labels, first save the Dot URL and two temporary selectors, then inspect the Dot tab with and without a manually started call. Inspection stays local.</small>
+<p id="status" role="status"></p><pre id="buttons"></pre><script src="options.js"></script>

@@ -5,3 +5,4 @@ models/
 *.zip
 config.local.json
 web-ext-artifacts/
+/host/run-host.local
