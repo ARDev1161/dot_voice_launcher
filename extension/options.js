@@ -8,6 +8,7 @@ async function run(op,settings){
     if(r.settings){
       for(const k of fields)$(k).value=r.settings[k];
       $("enabled").checked=r.settings.enabled;
+      $("temporaryFocus").checked=r.settings.temporaryFocus;
     }
     if(r.buttons)$("buttons").textContent=r.buttons.map(b=>JSON.stringify(b)).join("\n");
   }catch(e){$("status").textContent=e.message;}
@@ -15,7 +16,7 @@ async function run(op,settings){
 $("settings").addEventListener("submit",e=>{
   e.preventDefault();
   const values=Object.fromEntries(fields.map(k=>[k,$(k).value]));
-  void run("save",{...values,enabled:$("enabled").checked});
+  void run("save",{...values,enabled:$("enabled").checked,temporaryFocus:$("temporaryFocus").checked});
 });
 $("test").onclick=()=>void run("start");
 $("inspect").onclick=()=>void run("inspect");

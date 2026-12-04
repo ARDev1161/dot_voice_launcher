@@ -13,6 +13,7 @@ RATE = 16000
 FRAME = 640  # 20ms mono s16le
 ROOT = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "dot-voice-launcher"
 MAX_MSG = 65536
+WIRE_LOCK = threading.Lock()
 
 def read_exact(stream, size):
     buf = bytearray()
@@ -38,8 +39,9 @@ def read_message(stream):
 def send(event, stream=None, **fields):
     stream = stream if stream is not None else sys.stdout.buffer
     data = json.dumps({"event": event, **fields}).encode()
-    stream.write(struct.pack("=I", len(data)) + data)
-    stream.flush()
+    with WIRE_LOCK:
+        stream.write(struct.pack("=I", len(data)) + data)
+        stream.flush()
 
 def normalize(s):
     return " ".join(re.findall(r"[^\W_]+", s.casefold()))
@@ -50,6 +52,7 @@ def is_wake(result, phrase):
 def main():
     from vosk import KaldiRecognizer, Model, SetLogLevel
     import webrtcvad
+    from window_focus import FocusError, WindowFocus
 
     cfg = json.loads((ROOT / "config.json").read_text("utf8"))
     phrase = normalize(cfg.get("phrase", "привет нота"))
@@ -62,6 +65,7 @@ def main():
     recog = KaldiRecognizer(Model(str(model)), RATE, json.dumps([phrase, "[unk]"], ensure_ascii=False))
     vad = webrtcvad.Vad(2)
     mode = threading.Event()
+    window_focus = WindowFocus()
     command = ["parec", "--raw", "--format=s16le", "--channels=1", "--rate=16000", "--latency-msec=50"]
     if cfg.get("source"):
         command.append("--device=" + str(cfg["source"]))
@@ -71,9 +75,20 @@ def main():
                 while (data := read_message(sys.stdin.buffer)) is not None:
                     if isinstance(data, dict) and type(data.get("call")) is bool:
                         mode.set() if data["call"] else mode.clear()
+                    if isinstance(data, dict) and type(data.get("focusId")) is int:
+                        rid = data["focusId"]
+                        try:
+                            outcome = window_focus.dispatch(data.get("focus"))
+                            send("focus", focusId=rid, outcome=outcome)
+                        except FocusError as exc:
+                            send("focus", focusId=rid, error=str(exc))
             except (OSError, ValueError):
                 pass
             finally:
+                try:
+                    window_focus.restore()
+                except FocusError:
+                    pass
                 try:
                     mic.terminate()
                 except ProcessLookupError:

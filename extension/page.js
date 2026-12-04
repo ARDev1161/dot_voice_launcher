@@ -25,8 +25,11 @@ browser.runtime.onMessage.addListener((msg,sender)=>{
     ).filter(visible).map(n=>({label:n.getAttribute("aria-label"),title:n.getAttribute("title"),testId:n.getAttribute("data-testid")}))});
     const start=control(msg.start), end=control(msg.end);
     if(start && start===end) throw new Error("Start and end selectors identify the same button.");
+    const focused=document.hasFocus();
+    if(msg.op==="start" && msg.requireFocus && !focused)
+      return Promise.resolve({ok:false,error:"Firefox lost focus before start; no call was started."});
     if(msg.op==="start" && start && !end) start.click();
     if(msg.op==="end" && end) end.click();
-    return Promise.resolve({ok:true,start:!!start,end:!!end});
+    return Promise.resolve({ok:true,start:!!start,end:!!end,focused});
   } catch(e) { return Promise.resolve({ok:false,error:e.message}); }
 });
