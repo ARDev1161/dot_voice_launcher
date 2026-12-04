@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+models/
+*.zip
+config.local.json
+web-ext-artifacts/
